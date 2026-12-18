@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CordClean</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="CordClean" class="brand-icon" width="28" height="28">
+        <div>
+          <h1>CordClean</h1>
+          <span class="subtitle">Local only · RAM token · discord.com only</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="userBadge" class="user-badge hidden">
+          <span class="status-dot"></span>
+          <span id="userLabel">Connected</span>
+        </div>
+        <button id="lockBtn" class="btn btn-ghost hidden" type="button" title="Clear token from RAM and disconnect">
+          Lock / Clear Token
+        </button>
+      </div>
+    </header>
+
+    <main id="authView" class="card auth-card">
+      <h2>Connect to Discord Web</h2>
+      <p class="muted">
+        CordClean reads your Discord session token in RAM when you use
+        <strong>discord.com</strong> in Brave. Nothing is written to disk and
+        requests only go to <code>https://discord.com/api/v9</code>.
+      </p>
+
+      <div id="authStatus" class="notice">Checking for active Discord session...</div>
+
+      <div class="row-actions">
+        <button id="detectTokenBtn" class="btn btn-primary" type="button">Detect Token Now</button>
+        <button id="reloadDiscordBtn" class="btn btn-secondary" type="button">Open / Refresh Discord Tab</button>
+      </div>
+
+      <details class="manual-box">
+        <summary>Or paste your Discord token manually</summary>
+        <div class="manual-body">
+          <p class="muted small">
+            Open <code>discord.com/app</code> → DevTools (F12) → Network → click any
+            <code>discord.com/api</code> request → copy the <code>authorization</code> request header.
+          </p>
+          <div class="input-row">
+            <input id="manualTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste Discord user token...">
+            <button id="manualConnectBtn" class="btn btn-primary" type="button">Connect</button>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <main id="appView" class="hidden">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="friends" role="tab" aria-selected="true" type="button">
+          Mass Unfriend
+        </button>
+        <button class="tab" data-tab="dms" role="tab" aria-selected="false" type="button">
+          Mass Close DMs
+        </button>
+        <button class="tab" data-tab="purge" role="tab" aria-selected="false" type="button">
+          Purge Messages
+        </button>
+        <button class="tab" data-tab="export" role="tab" aria-selected="false" type="button">
+          Export Messages
+        </button>
+        <button class="tab tab-danger" data-tab="panic" role="tab" aria-selected="false" type="button">
+          Panic &amp; Profile
+        </button>
+      </nav>
+
+      <section id="progressBarBox" class="card progress-box hidden" aria-live="polite">
+        <div class="progress-head">
+          <strong id="progressTitle">Running...</strong>
+          <span id="progressStats" class="mono small">0 / 0</span>
+        </div>
+        <progress id="progressBar" value="0" max="100"></progress>
+        <div class="progress-controls">
+          <span id="progressDetail" class="muted small"></span>
+          <div class="btn-group">
+            <button id="pauseBtn" class="btn btn-secondary btn-sm" type="button">Pause</button>
+            <button id="resumeBtn" class="btn btn-primary btn-sm hidden" type="button">Resume</button>
+            <button id="stopBtn" class="btn btn-danger btn-sm" type="button">Stop</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-friends" class="card tab-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Mass Unfriend &amp; Relationships</h2>
+            <p class="muted small">Select friends or requests to remove in bulk with automatic rate-limit handling.</p>
+          </div>
+          <button id="refreshFriendsBtn" class="btn btn-secondary btn-sm" type="button">Refresh List</button>
+        </div>
+
+        <div class="pill-bar" id="relFilterBar">
+          <button class="pill active" data-reltype="1" type="button">Friends (<span id="countRel1">0</span>)</button>
+          <button class="pill" data-reltype="4" type="button">Outgoing (<span id="countRel4">0</span>)</button>
+          <button class="pill" data-reltype="3" type="button">Incoming (<span id="countRel3">0</span>)</button>
+          <button class="pill" data-reltype="2" type="button">Blocked (<span id="countRel2">0</span>)</button>
+        </div>
+
+        <div class="toolbar">
+          <input id="friendsSearch" type="search" placeholder="Filter by username, display name, or ID...">
+          <button id="friendsSelectAll" class="btn btn-secondary btn-sm" type="button">Select All Visible</button>
+          <button id="friendsClearSel" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+
+        <div id="friendsList" class="item-list" role="list"></div>
+
+        <div class="action-footer">
+          <label class="delay-field">
+            Delay (ms)
+            <input id="friendsDelay" type="number" min="400" max="30000" step="100" value="1200">
+          </label>
+          <div class="btn-group">
+            <span id="friendsSelectedCount" class="muted small">0 selected</span>
+            <button id="unfriendSelectedBtn" class="btn btn-danger" type="button" disabled>
+              Remove Selected
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-dms" class="card tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Mass Close DMs</h2>
+            <p class="muted small">Close open Direct Message channels. Closing a Group DM leaves the group.</p>
+          </div>
+          <button id="refreshDmsBtn" class="btn btn-secondary btn-sm" type="button">Refresh List</button>
+        </div>
+
+        <div class="pill-bar" id="dmFilterBar">
+          <button class="pill active" data-dmtype="1" type="button">Direct Messages (<span id="countDm1">0</span>)</button>
+          <button class="pill" data-dmtype="3" type="button">Group DMs (<span id="countDm3">0</span>)</button>
+        </div>
+
+        <div class="toolbar">
+          <input id="dmsSearch" type="search" placeholder="Filter by recipient name, group name, or channel ID...">
+          <button id="dmsSelectAll" class="btn btn-secondary btn-sm" type="button">Select All Visible</button>
+          <button id="dmsClearSel" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+
+        <div id="dmsList" class="item-list" role="list"></div>
+
+        <div class="action-footer">
+          <div class="footer-left">
+            <label class="delay-field">
+              Delay (ms)
+              <input id="dmsDelay" type="number" min="400" max="30000" step="100" value="1000">
+            </label>
+            <label class="checkbox-inline">
+              <input id="dmSilentLeave" type="checkbox" checked>
+              Silent leave for Group DMs
+            </label>
+          </div>
+          <div class="btn-group">
+            <span id="dmsSelectedCount" class="muted small">0 selected</span>
+            <button id="closeDmsSelectedBtn" class="btn btn-danger" type="button" disabled>
+              Close Selected DMs
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-purge" class="card tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Purge Own Messages</h2>
+            <p class="muted small">Delete your own messages from a DM or server channel with optional filters.</p>
+          </div>
+          <button id="refreshTargetsBtn" class="btn btn-secondary btn-sm" type="button">Reload Channels</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Target Type
+            <select id="purgeTargetType">
+              <option value="dm">Direct Message / Group DM</option>
+              <option value="guild">Server Channel</option>
+            </select>
+          </label>
+
+          <label id="purgeDmWrap">
+            DM Channel
+            <select id="purgeDmSelect"></select>
+          </label>
+
+          <label id="purgeGuildWrap" class="hidden">
+            Server
+            <select id="purgeGuildSelect"></select>
+          </label>
+
+          <label id="purgeChannelWrap" class="hidden">
+            Channel
+            <select id="purgeChannelSelect"></select>
+          </label>
+
+          <label>
+            Scan Mode
+            <select id="purgeMode">
+              <option value="search">Search API (Fast, indexed)</option>
+              <option value="scan">Full History Scan (Thorough)</option>
+            </select>
+          </label>
+
+          <label>
+            Keyword Filter (optional)
+            <input id="purgeKeyword" type="text" placeholder="Only delete messages containing...">
+          </label>
+
+          <label>
+            Has Filter (optional)
+            <select id="purgeHas">
+              <option value="">Any message</option>
+              <option value="link">Has link</option>
+              <option value="file">Has attachment/file</option>
+              <option value="image">Has image</option>
+              <option value="video">Has video</option>
+            </select>
+          </label>
+
+          <label>
+            After Date (optional)
+            <input id="purgeAfterDate" type="date">
+          </label>
+
+          <label>
+            Before Date (optional)
+            <input id="purgeBeforeDate" type="date">
+          </label>
+        </div>
+
+        <div class="action-footer">
+          <label class="delay-field">
+            Delete Delay (ms)
+            <input id="purgeDelay" type="number" min="600" max="30000" step="100" value="1500">
+          </label>
+          <button id="startPurgeBtn" class="btn btn-danger" type="button">Purge My Messages</button>
+        </div>
+      </section>
+
+      <section id="tab-export" class="card tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Export Channel Locally</h2>
+            <p class="muted small">Download conversation history directly to your computer as JSON, CSV, or Plain Text.</p>
+          </div>
+          <button id="refreshExportTargetsBtn" class="btn btn-secondary btn-sm" type="button">Reload Channels</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Target Type
+            <select id="exportTargetType">
+              <option value="dm">Direct Message / Group DM</option>
+              <option value="guild">Server Channel</option>
+            </select>
+          </label>
+
+          <label id="exportDmWrap">
+            DM Channel
+            <select id="exportDmSelect"></select>
+          </label>
+
+          <label id="exportGuildWrap" class="hidden">
+            Server
+            <select id="exportGuildSelect"></select>
+          </label>
+
+          <label id="exportChannelWrap" class="hidden">
+            Channel
+            <select id="exportChannelSelect"></select>
+          </label>
+
+          <label>
+            Format
+            <select id="exportFormat">
+              <option value="json">JSON (.json)</option>
+              <option value="csv">CSV (.csv)</option>
+              <option value="txt">Plain Text (.txt)</option>
+            </select>
+          </label>
+
+          <label>
+            Max Messages (0 = all)
+            <input id="exportMaxMessages" type="number" min="0" max="100000" step="100" value="1000">
+          </label>
+        </div>
+
+        <div class="action-footer">
+          <span class="muted small">Files are generated in-browser with zero external requests.</span>
+          <button id="startExportBtn" class="btn btn-primary" type="button">Export Locally</button>
+        </div>
+      </section>
+
+      <section id="tab-panic" class="tab-panel hidden">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <h2>Profile Reset</h2>
+              <p class="muted small">Remove your profile picture and change your display name to "Deleted Account" in one click.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              New Display Name
+              <input id="resetDisplayName" type="text" maxlength="32" value="Deleted Account">
+            </label>
+            <label class="checkbox-field">
+              <input id="resetClearBio" type="checkbox" checked>
+              Also clear bio &amp; pronouns
+            </label>
+            <label class="checkbox-field">
+              <input id="resetServerNicks" type="checkbox" checked>
+              Also reset server nicknames
+            </label>
+          </div>
+
+          <div class="action-footer">
+            <span class="muted small">Updates your profile directly via discord.com.</span>
+            <button id="resetProfileBtn" class="btn btn-secondary" type="button">
+              Remove Avatar &amp; Rename Profile
+            </button>
+          </div>
+        </div>
+
+        <div class="card danger-card">
+          <div class="panel-head">
+            <div>
+              <h2>Panic Delete (One-Click Full Wipe)</h2>
+              <p class="muted small">Runs every selected cleanup step automatically with rate-limit protection.</p>
+            </div>
+          </div>
+
+          <div class="checklist">
+            <label class="checkbox-inline">
+              <input id="panicAnonymize" type="checkbox" checked>
+              Remove avatar &amp; rename display name to "Deleted Account"
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicPurgeServers" type="checkbox" checked>
+              Delete all my messages across all Servers
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicPurgeDms" type="checkbox" checked>
+              Delete all my messages across all DMs &amp; Group DMs
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicRemoveReactions" type="checkbox" checked>
+              Remove all my reactions in scanned DMs &amp; Server channels
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicUnfriendAll" type="checkbox" checked>
+              Unfriend everyone &amp; cancel pending friend requests
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicLeaveServers" type="checkbox" checked>
+              Leave all non-owned Servers
+            </label>
+            <label class="checkbox-inline">
+              <input id="panicCloseDms" type="checkbox" checked>
+              Close all DMs &amp; Group DMs (silent leave)
+            </label>
+          </div>
+
+          <div class="action-footer">
+            <label class="delay-field">
+              Delay (ms)
+              <input id="panicDelay" type="number" min="600" max="30000" step="100" value="1200">
+            </label>
+            <button id="panicDeleteBtn" class="btn btn-danger" type="button">
+              Panic Delete Everything
+            </button>
+          </div>
+        </div>
+
+        <div class="card danger-card">
+          <div class="panel-head">
+            <div>
+              <h2>Panic Delete + Delete Account</h2>
+              <p class="muted small">Runs the full Panic Delete above, then permanently deletes your Discord account. Password is sent only to discord.com and wiped from memory immediately.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              Discord Account Password
+              <input id="deleteAccountPassword" type="password" autocomplete="off" spellcheck="false" placeholder="Enter your Discord password...">
+            </label>
+            <label>
+              2FA Code (only if enabled)
+              <input id="deleteAccountMfa" type="text" autocomplete="off" spellcheck="false" maxlength="10" placeholder="Optional 6-digit code">
+            </label>
+            <label>
+              Type DELETE to unlock button
+              <input id="deleteAccountConfirmText" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE">
+            </label>
+          </div>
+
+          <div class="action-footer">
+            <span class="muted small">Owned servers must be transferred or deleted in Discord before account deletion succeeds.</span>
+            <button id="panicDeleteAccountBtn" class="btn btn-danger" type="button" disabled>
+              Panic Delete + Delete Account
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card log-card">
+        <div class="log-head">
+          <h3>Activity Log</h3>
+          <div class="btn-group">
+            <button id="copyLogBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+            <button id="clearLogBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="logBox" class="log-box mono" aria-live="off"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>CordClean v1.1.0 · Developed by <strong>Trident Privacy</strong></span>
+      <span>Discord: <strong>Trident-Privacy</strong></span>
+    </footer>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+      <h3 id="confirmTitle">Confirm Action</h3>
+      <p id="confirmBody" class="muted"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="confirmOkBtn" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="runner.js"></script>
+  <script src="exporter.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

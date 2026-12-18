@@ -1,0 +1,23 @@
+Copyright (c) 2026 Trident Privacy. All rights reserved.
+
+SOURCE-VISIBLE LICENSE
+
+Permission is granted to view this source code and to install and run unmodified
+copies of CordClean strictly for personal, non-commercial use and independent
+security or privacy review.
+
+Without prior written permission from the copyright holder (Trident Privacy),
+you may NOT:
+1. Copy, redistribute, fork for redistribution, rebrand, or publish this software
+   or any derivative work under another name or developer identity.
+2. Upload, distribute, or package this extension on the Chrome Web Store,
+   Firefox Add-ons, Edge Add-ons, or any third-party store, catalog, or mirror.
+3. Remove, obscure, or alter copyright notices, author and organization
+   attribution (Trident Privacy), or this license.
+4. Use this software or any portion of it for commercial purposes.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+ARISING FROM THE USE OF THIS SOFTWARE.

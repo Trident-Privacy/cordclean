@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Origin",
+          "operation": "set",
+          "value": "https://discord.com"
+        },
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://discord.com/channels/@me"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "https://discord.com/api/v9/*",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]
